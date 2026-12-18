@@ -27,6 +27,8 @@ import { parseGeoUri, scaleYDimension } from '../../utils/common';
 import { Attachment, AttachmentBox, AttachmentContent, AttachmentHeader } from './attachment';
 import { FileHeader, FileDownloadButton } from './FileHeader';
 import { RenderBody } from './RenderBody';
+import { parseVoice } from '../../features/voice/voice';
+import { VoiceText } from './VoiceText';
 import { rContent, rEncryptedFile, rInfo } from '../../../client/reader';
 import { UrlPreviewCard, UrlPreviewHolder } from '../url-preview';
 import { testMatrixTo } from '../../plugins/matrix-to';
@@ -156,6 +158,23 @@ export function MText({
   const trimmedBody = trimReplyFromBody(body ?? '');
 
   if (typeof body !== 'string') return <BrokenContent />;
+
+  const voice = parseVoice(trimmedBody);
+  if (voice) {
+    return (
+      <MessageTextBody preWrap style={style}>
+        <VoiceText voice={voice}>
+          <RenderBody
+            body={voice.text}
+            highlightRegex={highlightRegex}
+            htmlReactParserOptions={htmlReactParserOptions}
+            linkifyOpts={linkifyOpts}
+          />
+        </VoiceText>
+        {edited && <MessageEditedContent />}
+      </MessageTextBody>
+    );
+  }
 
   return (
     <>

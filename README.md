@@ -1,3 +1,5 @@
+> **This is a fork with voice-backed text messages.** See [VOICE.md](VOICE.md).
+
 # Cinny
 <p>
     <a href="https://github.com/cinnyapp/cinny/releases">

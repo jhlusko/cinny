@@ -81,6 +81,7 @@ import { useUploadItems } from './hooks/useUploadItems';
 import { useUploadsAtom } from './hooks/useUploadsAtom';
 import { useObservableValue } from '../../hooks/useObservableValue';
 import { useClient } from '../../hooks/useClient';
+import { VoiceMicButton } from './VoiceMicButton';
 
 interface RoomInputProps {
   editor: Editor;
@@ -454,6 +455,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   </PopOut>
                 )}
               </UseStateProvider>
+              <VoiceMicButton key={composerId} editor={editor} composerId={composerId} />
               <IconButton onClick={submit} variant="SurfaceVariant" size="300" radii="300">
                 <Icon src={Icons.Send} />
               </IconButton>

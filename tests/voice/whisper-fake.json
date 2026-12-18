@@ -1,0 +1,18 @@
+{
+  "text": " Hello there. See you soon.",
+  "transcription_info": { "language": "en" },
+  "segments": [
+    {
+      "start": 0.2,
+      "end": 2.4,
+      "text": " Hello there. See you soon.",
+      "words": [
+        { "word": "Hello", "start": 0.2, "end": 0.5 },
+        { "word": "there.", "start": 0.5, "end": 1 },
+        { "word": "See", "start": 1.3, "end": 1.6 },
+        { "word": "you", "start": 1.6, "end": 1.8 },
+        { "word": "soon.", "start": 1.8, "end": 2.4 }
+      ]
+    }
+  ]
+}

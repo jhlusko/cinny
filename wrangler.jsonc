@@ -1,0 +1,15 @@
+// Hosting for this fork (Cinny + Voice Text) as a static Cloudflare Worker.
+// Cloudflare's GitHub integration (Workers Builds) runs `npm run build`, then `npx wrangler deploy`.
+// Voice requests go to the Voice Text Worker named by VITE_VOICE_BASE at build time
+// (default https://voicetext.voicetext-worker.workers.dev; see src/app/features/voice/voice.ts).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "voicetext-chat",
+  "compatibility_date": "2026-12-01",
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    // Cinny is a single-page app: unknown paths get index.html, like the netlify.toml redirects.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -30,7 +30,7 @@ import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { mxcToHttp } from '../../../../client/mxcToHttp';
 import { getImageInfo } from '../../../utils/matrix';
 import { getImageUrlBlob, loadImageElement } from '../../../utils/dom';
-import { UploadItem } from '../../../state/room/roomInputDrafts';
+import { UploadItem, getComposerId } from '../../../state/room/roomInputDrafts';
 import { Upload, UploadSuccess } from '../../../state/upload';
 import { fulfilledPromiseSettledResult } from '../../../utils/common';
 import {
@@ -48,6 +48,7 @@ import {
 import { useEnsureRoomEncryptionSession } from '../../../hooks/useEnsureRoomEncryptionSession';
 import { LocalMessage } from '../../../../client/room/local-event';
 import { useTimelineView } from './useTimeline';
+import { takeVoiceLine } from '../../voice/voice';
 
 const useSendLocalMessage = () => {
   const ct = useClient();
@@ -144,9 +145,11 @@ export const useSendMessage = (
         return;
       }
 
-      const body = plainText;
-      const formattedBody = customHtml;
       const mentionData = getMentions(ct, editor);
+      // Read everything from the editor above this line: the caller resets it right after calling.
+      const voiceLine = await takeVoiceLine(getComposerId(roomId, threadId));
+      const body = voiceLine ? `${plainText}\n${voiceLine}` : plainText;
+      const formattedBody = voiceLine ? `${customHtml}<br>${voiceLine}` : customHtml;
 
       const content: MessageContent = {
         msgtype: msgType,
