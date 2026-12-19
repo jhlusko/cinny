@@ -81,7 +81,7 @@ import { useUploadItems } from './hooks/useUploadItems';
 import { useUploadsAtom } from './hooks/useUploadsAtom';
 import { useObservableValue } from '../../hooks/useObservableValue';
 import { useClient } from '../../hooks/useClient';
-import { VoiceMicButton } from './VoiceMicButton';
+import { VoiceMicButton, VoiceStatusBar, useVoiceRecorder } from './VoiceMicButton';
 
 interface RoomInputProps {
   editor: Editor;
@@ -155,6 +155,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const isComposing = useComposingCheck();
 
     const sendMessage = useSendMessage(editor, commands, threadId);
+    const voice = useVoiceRecorder(editor, composerId);
     const sendSticker = useSendStickerMessage(threadId);
     const sendUploads = useSendUploadMessage(dropUploads, threadId);
 
@@ -330,41 +331,44 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
           top={
-            replyDraft && (
+            (replyDraft || voice.status) && (
               <div>
-                <Box
-                  alignItems="Center"
-                  gap="300"
-                  style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
-                >
-                  <IconButton
-                    onClick={() => setReplyDraft(undefined)}
-                    variant="SurfaceVariant"
-                    size="300"
-                    radii="300"
+                <VoiceStatusBar recorder={voice} />
+                {replyDraft && (
+                  <Box
+                    alignItems="Center"
+                    gap="300"
+                    style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
                   >
-                    <Icon src={Icons.Cross} size="50" />
-                  </IconButton>
-                  <Box grow="Yes" direction="Row" gap="200" alignItems="Center">
-                    <Text size="T300" truncate>
-                      Reply{' '}
-                      <strong style={{ color: replyUsernameColor }}>
-                        @{memberAPI.getName(replyDraft.userId)}
-                      </strong>
-                    </Text>
+                    <IconButton
+                      onClick={() => setReplyDraft(undefined)}
+                      variant="SurfaceVariant"
+                      size="300"
+                      radii="300"
+                    >
+                      <Icon src={Icons.Cross} size="50" />
+                    </IconButton>
+                    <Box grow="Yes" direction="Row" gap="200" alignItems="Center">
+                      <Text size="T300" truncate>
+                        Reply{' '}
+                        <strong style={{ color: replyUsernameColor }}>
+                          @{memberAPI.getName(replyDraft.userId)}
+                        </strong>
+                      </Text>
+                    </Box>
+                    <Box alignItems="Center" shrink="No" gap="100">
+                      <Text as="label" size="T200">
+                        Ping:
+                      </Text>
+                      <Checkbox
+                        checked={ping}
+                        onClick={() => setPing(!ping)}
+                        variant="Success"
+                        size="100"
+                      />
+                    </Box>
                   </Box>
-                  <Box alignItems="Center" shrink="No" gap="100">
-                    <Text as="label" size="T200">
-                      Ping:
-                    </Text>
-                    <Checkbox
-                      checked={ping}
-                      onClick={() => setPing(!ping)}
-                      variant="Success"
-                      size="100"
-                    />
-                  </Box>
-                </Box>
+                )}
               </div>
             )
           }
@@ -455,7 +459,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   </PopOut>
                 )}
               </UseStateProvider>
-              <VoiceMicButton key={composerId} editor={editor} composerId={composerId} />
+              <VoiceMicButton recorder={voice} />
               <IconButton onClick={submit} variant="SurfaceVariant" size="300" radii="300">
                 <Icon src={Icons.Send} />
               </IconButton>

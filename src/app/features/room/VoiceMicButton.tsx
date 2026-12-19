@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Editor, Transforms } from 'slate';
 import { ReactEditor } from 'slate-react';
-import { Box, Chip, Icon, IconButton, Icons, Spinner, Text } from 'folds';
+import { Box, Icon, IconButton, Icons, Spinner, Text, config } from 'folds';
 import {
   postOpenidRequestToken,
   PostOpenidRequestTokenOK,
@@ -26,8 +26,21 @@ type Session = Awaited<ReturnType<typeof startRecording>>;
 // Upload passes last 24 hours; reuse one per signed-in user.
 const passes = new Map<string, { pass: string; until: number }>();
 
-/** 🎤 → record → Whisper → text into the composer (editable) → encrypted audio uploads in the background. */
-export function VoiceMicButton({ editor, composerId }: { editor: Editor; composerId: string }) {
+export type VoiceRecorder = {
+  phase: Phase;
+  status?: string;
+  start: () => void;
+  stop: () => void;
+  remove: () => void;
+  dismiss: () => void;
+};
+
+/**
+ * 🎤 → record → Whisper → text into the composer (editable) → encrypted audio uploads in the
+ * background. The state is shared by the mic button (beside Send) and the status bar (above the
+ * text box), so the status never takes room from the text on narrow screens.
+ */
+export function useVoiceRecorder(editor: Editor, composerId: string): VoiceRecorder {
   const ct = useClient();
   const [phase, setPhase] = useState<Phase>('idle');
   const [status, setStatus] = useState<string>();
@@ -41,8 +54,12 @@ export function VoiceMicButton({ editor, composerId }: { editor: Editor; compose
       }),
     [composerId]
   );
-
-  if (!canRecord()) return null;
+  // A different room or thread starts clean (its own attached voice, if any, stays pending).
+  useEffect(() => {
+    setPhase('idle');
+    setStatus(undefined);
+    return () => session.current?.cancel();
+  }, [composerId]);
 
   const uploadPass = async () => {
     const { userId } = ct.session;
@@ -104,35 +121,62 @@ export function VoiceMicButton({ editor, composerId }: { editor: Editor; compose
     setStatus(undefined);
   };
 
+  const dismiss = () => setStatus(undefined);
+
+  return { phase, status, start, stop, remove, dismiss };
+}
+
+export function VoiceMicButton({ recorder }: { recorder: VoiceRecorder }) {
+  if (!canRecord()) return null;
+  const { phase, start, stop } = recorder;
   return (
-    <Box alignItems="Center" gap="100">
-      {status && (
-        <Chip
-          variant="SurfaceVariant"
-          radii="Pill"
-          data-voice-status
-          after={phase === 'attached' ? <Icon size="50" src={Icons.Cross} /> : undefined}
-          onClick={phase === 'attached' ? remove : () => setStatus(undefined)}
-          title={phase === 'attached' ? 'Remove voice' : undefined}
-        >
-          <Text size="B300">{status}</Text>
-        </Chip>
+    <IconButton
+      data-voice-mic
+      onClick={phase === 'recording' ? stop : start}
+      disabled={phase === 'working'}
+      variant={phase === 'recording' ? 'Critical' : 'SurfaceVariant'}
+      size="300"
+      radii="300"
+      aria-label={phase === 'recording' ? 'Stop recording' : 'Record voice'}
+    >
+      {phase === 'working' ? (
+        <Spinner size="100" />
+      ) : (
+        <Icon src={phase === 'recording' ? Icons.MicMute : Icons.Mic} />
       )}
-      <IconButton
-        data-voice-mic
-        onClick={phase === 'recording' ? stop : start}
-        disabled={phase === 'working'}
-        variant={phase === 'recording' ? 'Critical' : 'SurfaceVariant'}
-        size="300"
-        radii="300"
-        aria-label={phase === 'recording' ? 'Stop recording' : 'Record voice'}
-      >
-        {phase === 'working' ? (
-          <Spinner size="100" />
-        ) : (
-          <Icon src={phase === 'recording' ? Icons.MicMute : Icons.Mic} />
-        )}
-      </IconButton>
+    </IconButton>
+  );
+}
+
+/** Recording time, progress, errors and the attached voice, in a bar above the text box. */
+export function VoiceStatusBar({ recorder }: { recorder: VoiceRecorder }) {
+  const { phase, status, remove, dismiss } = recorder;
+  if (!status) return null;
+  const attached = phase === 'attached';
+  const closable = attached || phase === 'idle';
+  return (
+    <Box
+      data-voice-status
+      alignItems="Center"
+      gap="300"
+      style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
+    >
+      {closable && (
+        <IconButton
+          data-voice-remove
+          onClick={attached ? remove : dismiss}
+          variant="SurfaceVariant"
+          size="300"
+          radii="300"
+          aria-label={attached ? 'Remove voice' : 'Dismiss'}
+          title={attached ? 'Remove voice (keeps the text)' : 'Dismiss'}
+        >
+          <Icon src={Icons.Cross} size="50" />
+        </IconButton>
+      )}
+      <Text size="T300" truncate>
+        {status}
+      </Text>
     </Box>
   );
 }

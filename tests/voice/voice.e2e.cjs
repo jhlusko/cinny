@@ -13,7 +13,7 @@
 // A fake microphone (a tone from a WAV file) stands in for the phone, so the words come from
 // TRANSCRIBE_FAKE. Checks: record → transcribe → editable text → upload → send; the other user sees
 // tappable sentences; a tapped sentence stops at its end; Remove deletes the upload.
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -22,6 +22,10 @@ const path = require('node:path');
 const HS = process.env.MATRIX_TEST_HS || 'http://localhost:8008';
 const APP = process.env.APP_URL || 'http://localhost:8080';
 const E2EE = Boolean(process.env.E2EE);
+// DEVICE='Pixel 7' (any Playwright device name) runs the sender on a phone-sized screen.
+const DEVICE = process.env.DEVICE ? devices[process.env.DEVICE] : {};
+const SHOTS = process.env.SHOTS; // folder for screenshots, optional
+const shot = (page, name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 
 function wav(amp = 8000, seconds = 8, rate = 16000) {
   const n = seconds * rate;
@@ -113,7 +117,7 @@ async function record(page, seconds) {
     ],
   });
   try {
-    const ctxA = await browser.newContext({ permissions: ['microphone'] });
+    const ctxA = await browser.newContext({ ...DEVICE, permissions: ['microphone'] });
     const ctxB = await browser.newContext();
     await ctxB.addInitScript(() => {
       const orig = HTMLMediaElement.prototype.play;
@@ -133,17 +137,29 @@ async function record(page, seconds) {
     await B.goto(roomUrl);
     const composer = A.locator('[data-slate-editor]');
 
+    await A.locator('[data-voice-mic]').waitFor({ timeout: 30000 });
+    const widthBefore = (await composer.boundingBox()).width;
+
     // 1. Record, then remove: the text stays, the upload is deleted.
     await record(A, 2);
-    await A.locator('[data-voice-status]').click();
+    await A.locator('[data-voice-remove]').click();
     await A.waitForTimeout(1500);
     assert.equal(await A.locator('[data-voice-status]').count(), 0, 'chip gone after Remove');
     assert.equal(deletes.length, 1, 'Remove deletes the uploaded recording');
-    await composer.press('Control+a');
-    await composer.press('Backspace');
+    // Clear the text. The editor picks Control or Meta from the user agent (an iPhone UA wants Meta).
+    for (let i = 0; i < 40 && (await composer.innerText()).trim(); i += 1) {
+      await composer.press('End');
+      await composer.press('Backspace');
+    }
 
     // 2. Record and send.
     await record(A, 3);
+    await shot(A, 'sender-attached');
+    const widthAfter = (await composer.boundingBox()).width;
+    assert.ok(
+      widthAfter >= widthBefore - 2,
+      `the voice status does not narrow the text box (${widthBefore} → ${widthAfter} px)`
+    );
     assert.equal((await composer.innerText()).trim(), 'Hello there. See you soon.');
     assert.match(await A.locator('[data-voice-status]').innerText(), /Voice attached · 3 s/);
     await composer.press('Enter');
