@@ -31,6 +31,8 @@ export interface Settings {
   lightThemeId?: string;
   darkThemeId?: string;
   monochromeMode?: boolean;
+  // Colours for the Custom theme (see src/app/theme/customTheme.ts).
+  customColors?: { background: string; accent: string };
   isMarkdown: boolean;
   editorToolbar: boolean;
   threadEditorToolbar: boolean;
@@ -67,6 +69,7 @@ const defaultSettings: Settings = {
   lightThemeId: undefined,
   darkThemeId: undefined,
   monochromeMode: false,
+  customColors: undefined,
   isMarkdown: true,
   editorToolbar: false,
   threadEditorToolbar: false,

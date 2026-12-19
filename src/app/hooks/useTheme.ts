@@ -12,6 +12,13 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { onDarkFontWeight, onLightFontWeight } from '../../config.css';
 import { butterTheme, darkTheme, silverTheme } from '../../colors.css';
 import { useSetting } from '../state/hooks/settings';
+import {
+  CustomColors,
+  DEFAULT_CUSTOM_COLORS,
+  customThemeVars,
+  isDarkBackground,
+  isHexColor,
+} from '../theme/customTheme';
 
 export enum ThemeKind {
   Light = 'light',
@@ -22,6 +29,8 @@ export type Theme = {
   id: string;
   kind: ThemeKind;
   classNames: string[];
+  /** CSS variables set on the page on top of classNames (the Custom theme). */
+  vars?: Record<string, string>;
 };
 
 export const LightTheme: Theme = {
@@ -46,8 +55,36 @@ export const ButterTheme: Theme = {
   classNames: ['butter-theme', butterTheme, onDarkFontWeight, 'prism-dark'],
 };
 
+export const CUSTOM_THEME_ID = 'custom-theme';
+
+export const useCustomColors = (): CustomColors => {
+  const [stored] = useSetting('customColors');
+  const background = isHexColor(stored?.background) ? stored.background : undefined;
+  const accent = isHexColor(stored?.accent) ? stored.accent : undefined;
+  return useMemo(
+    () => (background && accent ? { background, accent } : DEFAULT_CUSTOM_COLORS),
+    [background, accent]
+  );
+};
+
+/** The user's own colours, on top of the built-in light or dark theme (for status colours, fonts). */
+export const makeCustomTheme = (colors: CustomColors): Theme => {
+  const dark = isDarkBackground(colors.background);
+  const base = dark ? DarkTheme : LightTheme;
+  return {
+    id: CUSTOM_THEME_ID,
+    kind: dark ? ThemeKind.Dark : ThemeKind.Light,
+    classNames: [...base.classNames, 'custom-theme'],
+    vars: customThemeVars(colors),
+  };
+};
+
 export const useThemes = (): Theme[] => {
-  const themes: Theme[] = useMemo(() => [LightTheme, SilverTheme, DarkTheme, ButterTheme], []);
+  const colors = useCustomColors();
+  const themes: Theme[] = useMemo(
+    () => [LightTheme, SilverTheme, DarkTheme, ButterTheme, makeCustomTheme(colors)],
+    [colors]
+  );
 
   return themes;
 };
@@ -59,6 +96,7 @@ export const useThemeNames = (): Record<string, string> =>
       [SilverTheme.id]: 'Silver',
       [DarkTheme.id]: 'Dark',
       [ButterTheme.id]: 'Butter',
+      [CUSTOM_THEME_ID]: 'Custom',
     }),
     []
   );

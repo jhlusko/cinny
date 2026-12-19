@@ -1,4 +1,4 @@
-> **This is a fork with voice-backed text messages.** See [VOICE.md](VOICE.md).
+> **This is a fork with voice-backed text messages and custom colours.** See [VOICE.md](VOICE.md).
 
 # Cinny
 <p>

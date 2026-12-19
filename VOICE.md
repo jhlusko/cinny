@@ -30,3 +30,17 @@ Test: `tests/voice/voice.e2e.cjs` (its header lists what it needs).
 
 Licence: AGPL-3.0-only, as upstream. Anyone using a hosted copy of this fork can get its source
 here.
+
+## Custom colours
+
+Settings → General → Custom Colours: each person picks a background and an accent colour, and the
+app switches to the **Custom** theme. Every other shade (hover, pressed, borders, text, tinted
+highlights) is worked out from those two so that all text keeps at least 4.5:1 contrast (WCAG AA). A
+mid-tone background is moved toward black or white to make room for that. Success, warning and
+error colours come from the built-in light or dark theme, whichever suits the background. The
+colours are saved in the browser, like Cinny's other appearance settings, so each device has its
+own.
+
+Code: `src/app/theme/customTheme.ts`, with hooks in `hooks/useTheme.ts`, `pages/ThemeManager.tsx`
+and `features/settings/general/General.tsx`. Tests: `tests/theme/` (a contrast check over 20,000
+random colour pairs, and an end-to-end test of the setting).

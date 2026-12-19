@@ -20,6 +20,15 @@ import {
 import { useSetting } from '../state/hooks/settings';
 import { ContainerColor } from '../styles/ContainerColor.css';
 
+// The Custom theme's colours are CSS variables on <html>; remember which, to clear them on a change.
+let appliedVars: string[] = [];
+const applyThemeVars = (vars: Record<string, string> = {}) => {
+  const { style } = document.documentElement;
+  appliedVars.forEach((name) => style.removeProperty(name));
+  Object.entries(vars).forEach(([name, value]) => style.setProperty(name, value));
+  appliedVars = Object.keys(vars);
+};
+
 export const useUnauthThemeManager = () => {
   const systemThemeKind = useSystemThemeKind();
 
@@ -30,6 +39,7 @@ export const useUnauthThemeManager = () => {
       varsClass,
       ...ContainerColor({ variant: 'Background' }).split(' ')
     );
+    applyThemeVars();
     if (systemThemeKind === ThemeKind.Dark) {
       document.documentElement.classList.add(...DarkTheme.classNames);
     }
@@ -52,6 +62,7 @@ export function AuthRouteThemeManager({ children }: { children: ReactNode }) {
     );
 
     document.documentElement.classList.add(...activeTheme.classNames);
+    applyThemeVars(activeTheme.vars);
 
     if (monochromeMode) {
       document.documentElement.style.filter = 'grayscale(1)';

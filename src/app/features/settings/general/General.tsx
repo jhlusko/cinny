@@ -46,8 +46,10 @@ import { SettingTile } from '../../../components/setting-tile';
 import { KeySymbol } from '../../../utils/key-symbol';
 import { isMacOS } from '../../../utils/user-agent';
 import {
+  CUSTOM_THEME_ID,
   DarkTheme,
   LightTheme,
+  useCustomColors,
   Theme,
   ThemeKind,
   useSystemThemeKind,
@@ -59,6 +61,7 @@ import { useMessageLayoutItems } from '../../../hooks/useMessageLayout';
 import { useMessageSpacingItems } from '../../../hooks/useMessageSpacing';
 import { useDateFormatItems } from '../../../hooks/useDateFormat';
 import { SequenceCardStyle } from '../styles.css';
+import { DEFAULT_CUSTOM_COLORS, CustomColors, contrast } from '../../../theme/customTheme';
 
 type ThemeSelectorProps = {
   themeNames: Record<string, string>;
@@ -312,6 +315,89 @@ function PageZoomInput() {
   );
 }
 
+function ColorInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Box as="label" alignItems="Center" gap="200">
+      <Text size="T300">{label}</Text>
+      <input
+        type="color"
+        data-custom-color={label.toLowerCase()}
+        value={value}
+        onChange={(evt) => onChange(evt.currentTarget.value.toUpperCase())}
+        style={{
+          width: toRem(44),
+          height: toRem(32),
+          padding: 0,
+          border: `${config.borderWidth.B300} solid ${'currentColor'}`,
+          borderRadius: config.radii.R300,
+          background: 'none',
+          cursor: 'pointer',
+        }}
+      />
+    </Box>
+  );
+}
+
+function CustomColorsSetting() {
+  const colors = useCustomColors();
+  const [, setCustomColors] = useSetting('customColors');
+  const [systemTheme, setSystemTheme] = useSetting('useSystemTheme');
+  const [themeId, setThemeId] = useSetting('themeId');
+  const active = !systemTheme && themeId === CUSTOM_THEME_ID;
+
+  const pick = (next: CustomColors) => {
+    setCustomColors(next);
+    // Picking a colour shows it at once: switch to the Custom theme.
+    if (systemTheme) setSystemTheme(false);
+    if (themeId !== CUSTOM_THEME_ID) setThemeId(CUSTOM_THEME_ID);
+  };
+  const lowContrast = contrast(colors.accent, colors.background) < 3;
+
+  return (
+    <SettingTile
+      title="Custom Colours"
+      description={
+        active
+          ? 'Your colours are in use. Text and shades are worked out from them to stay readable.'
+          : 'Pick a background and an accent colour. Picking one switches the theme to Custom.'
+      }
+    >
+      <Box direction="Column" gap="200" style={{ paddingTop: config.space.S200 }}>
+        <Box alignItems="Center" gap="400" wrap="Wrap">
+          <ColorInput
+            label="Background"
+            value={colors.background}
+            onChange={(background) => pick({ ...colors, background })}
+          />
+          <ColorInput
+            label="Accent"
+            value={colors.accent}
+            onChange={(accent) => pick({ ...colors, accent })}
+          />
+          <Button
+            size="300"
+            radii="300"
+            variant="Secondary"
+            fill="Soft"
+            onClick={() => pick(DEFAULT_CUSTOM_COLORS)}
+          >
+            <Text size="B300">Reset colours</Text>
+          </Button>
+        </Box>
+        {lowContrast && <Text size="T200">The accent is hard to see on this background.</Text>}
+      </Box>
+    </SettingTile>
+  );
+}
+
 function Appearance() {
   const [systemTheme, setSystemTheme] = useSetting('useSystemTheme');
   const [monochromeMode, setMonochromeMode] = useSetting('monochromeMode');
@@ -340,6 +426,10 @@ function Appearance() {
           description="Theme to use when system theme is not enabled."
           after={<SelectTheme disabled={systemTheme} />}
         />
+      </SequenceCard>
+
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <CustomColorsSetting />
       </SequenceCard>
 
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
